@@ -1,0 +1,75 @@
+#
+students.json(Dữ liệu sinh viên)
+cat > application - backend - server\ students.json << 'JSON' [
+    { "id": 1, "name": "Nguyen Van A", "major": "CS", "gpa": 3.5 },
+    { "id": 2, "name": "Tran Thi B", "major": "IT", "gpa": 3.8 },
+    { "id": 3, "name": "Le Van C", "major": "DS", "gpa": 3.2 },
+    { "id": 4, "name": "Pham Thi D", "major": "SE", "gpa": 3.9 },
+    { "id": 5, "name": "Hoang Van E", "major": "NS", "gpa": 3.0 }
+]
+JSON
+
+# app.py(Code Python Flask)
+cat > application - backend - server\ app.py << 'PY'
+from flask
+import Flask, jsonify, request
+import time, requests, os, json
+from jose
+import jwt
+
+ISSUER = os.getenv("OIDC_ISSUER", "http://authentication-identity-server:8080/realms/master")
+AUDIENCE = os.getenv("OIDC_AUDIENCE", "myapp")
+JWKS_URL = f "{ISSUER}/protocol/openid-connect/certs"
+
+_JWKS = None;
+_TS = 0
+def get_jwks():
+    global _JWKS, _TS
+now = time.time()
+if not _JWKS or now - _TS > 600:
+    _JWKS = requests.get(JWKS_URL, timeout = 5).json()
+_TS = now
+return _JWKS
+
+app = Flask(__name__)
+
+@app.get("/hello")
+def hello(): return jsonify(message = "Hello from App Server!")
+
+@app.get("/secure")
+def secure():
+    auth = request.headers.get("Authorization", "")
+if not auth.startswith("Bearer "):
+    return jsonify(error = "Missing Bearer token"), 401
+token = auth.split(" ", 1)[1]
+try:
+payload = jwt.decode(token, get_jwks(), algorithms = ["RS256"], audience = AUDIENCE, issuer = ISSUER)
+return jsonify(message = "Secure resource OK", preferred_username = payload.get("preferred_username"))
+except Exception as e:
+    return jsonify(error = str(e)), 401
+
+# API Mở rộng / student
+@app.get("/student")
+def student():
+    try:
+    with open("students.json", 'r') as f:
+    data = json.load(f)
+return jsonify(data)
+except FileNotFoundError:
+    return jsonify(error = "students.json not found"), 500
+
+
+if __name__ == "__main__":
+    app.run(host = "0.0.0.0", port = 8081)
+PY
+
+# Dockerfile
+cat > application - backend - server\ Dockerfile << 'EOF'
+FROM python: 3.11 - alpine
+WORKDIR / app
+COPY app.py.
+COPY students.json.
+RUN pip install--no - cache - dir flask requests python - jose
+EXPOSE 8081
+CMD["python", "app.py"]
+EOF

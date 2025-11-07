@@ -1,0 +1,28 @@
+# index.html (Trang Home) cat > web-frontend-server\html\index.html
+<< 'EOF' <h1>MyMiniCloud – Home</h1>
+    <h2>MiniCloud Blog Posts</h2>
+    <ul>
+        <li><a href="/blog/blog1.html">Bài 1: Giới thiệu về Docker Compose</a></li>
+        <li><a href="/blog/blog2.html">Bài 2: Tầm quan trọng của Reverse Proxy</a></li>
+        <li><a href="/blog/blog3.html">Bài 3: Hệ thống Monitoring Prometheus</a></li>
+    </ul>
+    <hr>
+    <a href="/blog/">Blog Index</a> EOF # Trang Blog Index cat > web-frontend-server\html\blog\index.html
+    << 'EOF' <h1>MyMiniCloud – Blog Index</h1>
+        <p>Danh sách bài viết.</p>
+        <a href="/">Quay lại trang chính</a> EOF # Bài Blog 1 cat > web-frontend-server\html\blog\blog1.html
+        << 'EOF' <h1>Bài 1: Giới thiệu về Docker Compose</h1>
+            <img src="https://via.placeholder.com/150" alt="Ảnh minh họa">
+            <p>Docker Compose giúp định nghĩa và chạy ứng dụng đa container một cách dễ dàng.</p>
+            <hr>
+            <a href="/">Quay lại trang chính</a> EOF # Bài Blog 2 cat > web-frontend-server\html\blog\blog2.html
+            << 'EOF' <h1>Bài 2: Tầm quan trọng của Reverse Proxy</h1>
+                <p>Reverse Proxy là cửa ngõ duy nhất cho mọi traffic.</p>
+                <a href="/">Quay lại trang chính</a> EOF # Bài Blog 3 cat > web-frontend-server\html\blog\blog3.html
+                << 'EOF' <h1>Bài 3: Hệ thống Monitoring Prometheus</h1>
+                    <p>Prometheus là công cụ thu thập metrics mạnh mẽ.</p>
+                    <a href="/">Quay lại trang chính</a> EOF # conf.default (Cấu hình Nginx) cat > web-frontend-server\conf.default
+                    << 'EOF' server { listen 80; server_name _; root /usr/share/nginx/html; index index.html; location / { try_files $uri $uri/=404;
+                        } location ^~ /blog/ { alias /usr/share/nginx/html/blog/; index index.html; autoindex off; } } EOF # Dockerfile (Dùng để build Image) cat> web-frontend-server\Dockerfile
+                        << 'EOF' FROM nginx:stable RUN rm -f /etc/nginx/conf.d/default.conf COPY conf.default /etc/nginx/conf.d/default.conf COPY html/ /usr/share/nginx/html/ RUN chmod -R 755 /usr/share/nginx/html EXPOSE 80
+                            CMD [ "nginx", "-g", "daemon off;"] EOF
